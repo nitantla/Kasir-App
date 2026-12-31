@@ -12,7 +12,95 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  ADMIN
+  KASIR
+}
+
+enum Type {
+  DINE_IN
+  TAKEAWAY
+}
+
+enum Status {
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PAID
+  UNPAID
+}
+
+model User {
+  id Int @id @default(autoincrement())
+  name String
+  email String @unique
+  passwordHash String
+  role Role
+  isActive Boolean @default(true)
+  payments Payment[]
+}
+
 model Category {
   id Int @id @default(autoincrement())
   name String @unique
+  menus Menu[]
 }
+
+model Menu {
+  id Int @id @default(autoincrement())
+  categoryId Int
+  category Category @relation(fields: [categoryId], references: [id])
+  name String
+  price Int
+  description String?
+  imageUrl String?
+  isAvailable Boolean @default(true)
+  isArchived Boolean @default(false)
+  OrderItems OrderItem[]
+}
+
+model DiningTable {
+  id Int @id @default(autoincrement())
+  number Int @unique
+  capacity Int
+  order Order[]
+}
+
+model Order {
+  id Int @id @default(autoincrement())
+  tableId Int?
+  table DiningTable? @relation(fields: [tableId], references: [id], onDelete: Restrict)
+  type Type
+  status Status @default(OPEN)
+  paymentstatus PaymentStatus @default(UNPAID)
+  items OrderItem[]
+  payment Payment?
+}
+
+model OrderItem {
+  id Int @id @default(autoincrement())
+  menuId Int
+  menu Menu @relation(fields: [menuId], references: [id])
+  orderId Int
+  order Order @relation(fields: [orderId], references: [id])
+  name String
+  price Int
+  quantity Int
+  notes String?
+}
+
+model Payment {
+  id Int @id @default(autoincrement())
+  orderId Int @unique
+  order Order @relation(fields: [orderId], references: [id])
+  userId Int 
+  user User @relation(fields: [userId], references: [id])
+  invoiceNumber String @unique
+  total Int
+  amountReceived Int
+  paidAt DateTime @default(now())
+}
+
